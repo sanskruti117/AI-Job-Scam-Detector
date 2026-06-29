@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}About - {{ project_name }}{% endblock %}
+
+{% block content %}
+<section class="hero-section hero-section-sm">
+  <div class="container text-center">
+    <h1 class="hero-title">About This Project</h1>
+    <p class="hero-subtitle mx-auto" style="max-width: 700px;">
+      An AI-powered system to help students and job seekers identify fake internship
+      and job offers circulating on LinkedIn, WhatsApp, Telegram, and email.
+    </p>
+  </div>
+</section>
+
+<section class="container pb-5">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card glass-card p-4">
+        <h4 class="fw-bold mb-3">Project Overview</h4>
+        <p>
+          Students and fresh graduates are increasingly targeted by fraudulent job postings
+          that demand registration fees, personal information, or upfront payments.
+          This system combines machine learning with rule-based analysis to detect
+          such scams before victims fall prey to them.
+        </p>
+        <p>
+          The ML model is trained on the <strong>Fake Job Postings</strong> dataset using
+          TF-IDF text vectorization and a Random Forest classifier. Handcrafted features
+          analyze emails, websites, salaries, grammar, and scam-related keywords for
+          explainable predictions.
+        </p>
+
+        <h5 class="fw-bold mt-4 mb-3">Technology Stack</h5>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <div class="tech-badge"><i class="bi bi-code-slash"></i> Python 3.12</div>
+          </div>
+          <div class="col-md-4">
+            <div class="tech-badge"><i class="bi bi-server"></i> Flask</div>
+          </div>
+          <div class="col-md-4">
+            <div class="tech-badge"><i class="bi bi-cpu"></i> Scikit-learn</div>
+          </div>
+          <div class="col-md-4">
+            <div class="tech-badge"><i class="bi bi-chat-text"></i> NLTK / TF-IDF</div>
+          </div>
+          <div class="col-md-4">
+            <div class="tech-badge"><i class="bi bi-database"></i> SQLite</div>
+          </div>
+          <div class="col-md-4">
+            <div class="tech-badge"><i class="bi bi-palette"></i> Bootstrap 5</div>
+          </div>
+        </div>
+
+        <h5 class="fw-bold mt-4 mb-3">How It Works</h5>
+        <ol class="process-list">
+          <li>User submits job details through the web form.</li>
+          <li>Handcrafted features analyze email, website, salary, and text patterns.</li>
+          <li>TF-IDF vectorization processes the combined job text.</li>
+          <li>Random Forest model predicts REAL or SCAM with probability scores.</li>
+          <li>Explainable AI generates human-readable reasons and recommendations.</li>
+          <li>Results are stored in SQLite for history and export.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card glass-card p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-shield-check me-2"></i>Detection Features</h5>
+        <ul class="feature-list">
+          <li><i class="bi bi-envelope"></i> Free email vs company domain</li>
+          <li><i class="bi bi-globe2"></i> HTTPS & suspicious TLDs</li>
+          <li><i class="bi bi-currency-dollar"></i> Unrealistic salary ranges</li>
+          <li><i class="bi bi-cash"></i> Registration fee detection</li>
+          <li><i class="bi bi-alarm"></i> Urgency language patterns</li>
+          <li><i class="bi bi-spellcheck"></i> Grammar & text quality</li>
+          <li><i class="bi bi-building"></i> Company name validation</li>
+        </ul>
+      </div>
+
+      <div class="card glass-card p-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-star me-2"></i>Bonus Features</h5>
+        <ul class="feature-list">
+          <li><i class="bi bi-speedometer2"></i> Confidence meter</li>
+          <li><i class="bi bi-clock-history"></i> Prediction history</li>
+          <li><i class="bi bi-file-pdf"></i> PDF report download</li>
+          <li><i class="bi bi-file-earmark-spreadsheet"></i> CSV export</li>
+          <li><i class="bi bi-moon-stars"></i> Dark mode toggle</li>
+          <li><i class="bi bi-hourglass-split"></i> Loading animations</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,258 @@
+"""Flask application for AI-Powered Fake Job Detection."""
+
+import csv
+import io
+import os
+from datetime import datetime
+
+from flask import (
+  Flask,
+  flash,
+  jsonify,
+  make_response,
+  redirect,
+  render_template,
+  request,
+  url_for,
+)
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from config import Config
+from models.predict import analyze_job, get_predictor
+from utils.database import (
+  get_all_predictions,
+  get_prediction_by_id,
+  get_recent_predictions,
+  init_db,
+  save_prediction,
+)
+
+
+def create_app() -> Flask:
+  """Application factory."""
+  app = Flask(__name__)
+  app.config.from_object(Config)
+
+  init_db()
+
+  @app.context_processor
+  def inject_globals():
+    return {
+      'project_name': Config.PROJECT_NAME,
+      'developer_name': Config.DEVELOPER_NAME,
+      'github_url': Config.GITHUB_URL,
+      'current_year': Config.CURRENT_YEAR,
+    }
+
+  @app.route('/')
+  def index():
+    recent = get_recent_predictions(limit=8)
+    model_ready = os.path.exists(Config.MODEL_PATH)
+    return render_template('index.html', recent_predictions=recent, model_ready=model_ready)
+
+  @app.route('/about')
+  def about():
+    return render_template('about.html')
+
+  @app.route('/predict', methods=['POST'])
+  def predict():
+    company = request.form.get('company_name', '').strip()
+    job_title = request.form.get('job_title', '').strip()
+    email = request.form.get('email', '').strip()
+    website = request.form.get('website', '').strip()
+    salary = request.form.get('salary', '').strip()
+    location = request.form.get('location', '').strip()
+    description = request.form.get('description', '').strip()
+
+    if not company or not job_title or not description:
+      flash('Company name, job title, and description are required.', 'warning')
+      return redirect(url_for('index'))
+
+    if len(description) < 20:
+      flash('Please provide a more detailed job description (at least 20 characters).', 'warning')
+      return redirect(url_for('index'))
+
+    if not os.path.exists(Config.MODEL_PATH):
+      flash('ML model not trained yet. Please run models/train_model.py first.', 'danger')
+      return redirect(url_for('index'))
+
+    job_data = {
+      'company_name': company,
+      'job_title': job_title,
+      'email': email,
+      'website': website,
+      'salary': salary,
+      'location': location,
+      'description': description,
+    }
+
+    try:
+      result = analyze_job(job_data)
+    except Exception as exc:
+      flash(f'Prediction error: {str(exc)}', 'danger')
+      return redirect(url_for('index'))
+
+    reasons_text = '; '.join(result.get('reasons', []))
+    prediction_id = save_prediction(
+      company=company,
+      job_title=job_title,
+      prediction=result['prediction'],
+      confidence=result['confidence'],
+      email=email,
+      website=website,
+      salary=salary,
+      location=location,
+      reasons=reasons_text,
+    )
+    result['prediction_id'] = prediction_id
+
+    return render_template('result.html', result=result)
+
+  @app.route('/api/predict', methods=['POST'])
+  def api_predict():
+    data = request.get_json(silent=True) or {}
+    company = data.get('company_name', '').strip()
+    job_title = data.get('job_title', '').strip()
+    description = data.get('description', '').strip()
+
+    if not company or not job_title or not description:
+      return jsonify({'error': 'company_name, job_title, and description are required'}), 400
+
+    if not os.path.exists(Config.MODEL_PATH):
+      return jsonify({'error': 'Model not trained'}), 503
+
+    job_data = {
+      'company_name': company,
+      'job_title': data.get('job_title', ''),
+      'email': data.get('email', ''),
+      'website': data.get('website', ''),
+      'salary': data.get('salary', ''),
+      'location': data.get('location', ''),
+      'description': description,
+    }
+
+    try:
+      result = analyze_job(job_data)
+      save_prediction(
+        company=company,
+        job_title=job_title,
+        prediction=result['prediction'],
+        confidence=result['confidence'],
+        email=job_data['email'],
+        website=job_data['website'],
+        salary=job_data['salary'],
+        location=job_data['location'],
+        reasons='; '.join(result.get('reasons', [])),
+      )
+      return jsonify(result)
+    except Exception as exc:
+      return jsonify({'error': str(exc)}), 500
+
+  @app.route('/export/csv')
+  def export_csv():
+    predictions = get_all_predictions()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+      'ID', 'Company', 'Job Title', 'Email', 'Website', 'Salary',
+      'Location', 'Prediction', 'Confidence', 'Reasons', 'Timestamp',
+    ])
+    for row in predictions:
+      writer.writerow([
+        row['id'], row['company'], row['job_title'], row['email'],
+        row['website'], row['salary'], row['location'], row['prediction'],
+        row['confidence'], row['reasons'], row['created_at'],
+      ])
+
+    response = make_response(output.getvalue())
+    response.headers['Content-Disposition'] = 'attachment; filename=prediction_history.csv'
+    response.headers['Content-Type'] = 'text/csv'
+    return response
+
+  @app.route('/download/pdf/<int:prediction_id>')
+  def download_pdf(prediction_id: int):
+    record = get_prediction_by_id(prediction_id)
+    if not record:
+      flash('Prediction record not found.', 'warning')
+      return redirect(url_for('index'))
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.75 * inch)
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+      'CustomTitle',
+      parent=styles['Heading1'],
+      fontSize=18,
+      spaceAfter=12,
+      textColor=colors.HexColor('#1e3a5f'),
+    )
+    elements = []
+
+    elements.append(Paragraph('Job Scam Detection Report', title_style))
+    elements.append(Paragraph(
+      f'Generated: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}',
+      styles['Normal'],
+    ))
+    elements.append(Spacer(1, 0.3 * inch))
+
+    data = [
+      ['Company', record['company']],
+      ['Job Title', record['job_title']],
+      ['Email', record['email'] or 'N/A'],
+      ['Website', record['website'] or 'N/A'],
+      ['Salary', record['salary'] or 'N/A'],
+      ['Location', record['location'] or 'N/A'],
+      ['Prediction', record['prediction']],
+      ['Confidence', f'{record["confidence"]:.1f}%'],
+      ['Analyzed At', record['created_at']],
+    ]
+    table = Table(data, colWidths=[2 * inch, 4.5 * inch])
+    table.setStyle(TableStyle([
+      ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#1e3a5f')),
+      ('TEXTCOLOR', (0, 0), (0, -1), colors.white),
+      ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+      ('FONTSIZE', (0, 0), (-1, -1), 10),
+      ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+      ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+      ('PADDING', (0, 0), (-1, -1), 8),
+    ]))
+    elements.append(table)
+
+    if record.get('reasons'):
+      elements.append(Spacer(1, 0.3 * inch))
+      elements.append(Paragraph('Analysis Reasons', styles['Heading2']))
+      for reason in record['reasons'].split(';'):
+        if reason.strip():
+          elements.append(Paragraph(f'• {reason.strip()}', styles['Normal']))
+
+    doc.build(elements)
+    buffer.seek(0)
+
+    response = make_response(buffer.getvalue())
+    response.headers['Content-Type'] = 'application/pdf'
+    response.headers['Content-Disposition'] = (
+      f'attachment; filename=job_analysis_{prediction_id}.pdf'
+    )
+    return response
+
+  @app.errorhandler(404)
+  def not_found(error):
+    return render_template('404.html'), 404
+
+  @app.errorhandler(500)
+  def server_error(error):
+    return render_template('404.html', error_message='Internal server error'), 500
+
+  return app
+
+
+app = create_app()
+
+if __name__ == '__main__':
+  if os.path.exists(Config.MODEL_PATH):
+    get_predictor()
+  app.run(debug=Config.DEBUG, host='0.0.0.0', port=5000)

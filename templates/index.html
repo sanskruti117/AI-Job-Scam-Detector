@@ -5,37 +5,41 @@
 {% block content %}
 <section class="hero-section">
   <div class="container">
-    <div class="row align-items-center">
+    <div class="row align-items-center g-5">
       <div class="col-lg-7">
         <span class="badge hero-badge mb-3">
-          <i class="bi bi-cpu me-1"></i> Machine Learning Powered
+          <i class="bi bi-cpu me-1"></i> AI-Powered Verification Platform
         </span>
-        <h1 class="hero-title typing-text" data-text="Detect Fake Job & Internship Offers">
-          Detect Fake Job & Internship Offers
+        <h1 class="hero-title typing-text" data-text="Verify jobs in seconds with JobShield AI">
+          Verify jobs in seconds with JobShield AI
         </h1>
         <p class="hero-subtitle">
-          Paste job details below and our AI analyzes emails, websites, salaries,
-          and language patterns to identify fraudulent postings with confidence scores
-          and detailed explanations.
+          Paste a job offer, a link, or an uploaded PDF or screenshot and let the platform surface suspicious patterns before you apply.
         </p>
-        <div class="hero-stats d-flex gap-4 mt-4">
+        <div class="hero-stats d-flex flex-wrap gap-4 mt-4">
           <div class="stat-item">
-            <span class="stat-number">TF-IDF</span>
-            <span class="stat-label">NLP Analysis</span>
+            <span class="stat-number">4</span>
+            <span class="stat-label">Input Modes</span>
           </div>
           <div class="stat-item">
-            <span class="stat-number">RF</span>
-            <span class="stat-label">ML Model</span>
+            <span class="stat-number">100%</span>
+            <span class="stat-label">Explainable Insights</span>
           </div>
           <div class="stat-item">
-            <span class="stat-number">XAI</span>
-            <span class="stat-label">Explainable AI</span>
+            <span class="stat-number">ML + Rules</span>
+            <span class="stat-label">Hybrid Detection</span>
           </div>
         </div>
       </div>
       <div class="col-lg-5 text-center mt-5 mt-lg-0">
-        <div class="hero-icon-wrapper">
-          <i class="bi bi-shield-lock hero-icon"></i>
+        <div class="hero-visual-card">
+          <div class="hero-visual-icon">
+            <i class="bi bi-shield-check"></i>
+          </div>
+          <div class="hero-visual-text">
+            <h4>Trusted analysis</h4>
+            <p>From WhatsApp offers to LinkedIn posts, we help you assess trust before you engage.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -50,60 +54,97 @@
   </div>
   {% endif %}
 
-  <div class="row g-4">
+  <div class="row g-4 align-items-start">
     <div class="col-lg-8">
       <div class="card glass-card prediction-form-card">
-        <div class="card-header card-header-custom">
-          <h5 class="mb-0"><i class="bi bi-search me-2"></i>Analyze Job Posting</h5>
-        </div>
-        <div class="card-body p-4">
-          <form id="predictForm" action="{{ url_for('predict') }}" method="POST" novalidate>
-            <div class="row g-3">
-              <div class="col-md-6">
-                <label for="company_name" class="form-label">Company Name <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" id="company_name" name="company_name"
-                       placeholder="e.g. Google, Amazon" required>
+        <div class="card-body p-4 p-lg-5">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <h3 class="section-title mb-1">Analyze a job opportunity</h3>
+              <p class="section-subtitle mb-0">Choose the input method that fits how you received the opportunity.</p>
+            </div>
+          </div>
+
+          <form id="predictForm" action="{{ url_for('predict') }}" method="POST" enctype="multipart/form-data" novalidate>
+            <div class="mode-grid">
+              <button type="button" class="mode-card active" data-mode="offer">
+                <i class="bi bi-chat-left-text"></i>
+                <span>Paste Job Offer</span>
+              </button>
+              <button type="button" class="mode-card" data-mode="url">
+                <i class="bi bi-link-45deg"></i>
+                <span>Paste Job URL</span>
+              </button>
+              <button type="button" class="mode-card" data-mode="upload">
+                <i class="bi bi-file-earmark-image"></i>
+                <span>Upload Screenshot/PDF</span>
+              </button>
+              <button type="button" class="mode-card" data-mode="advanced">
+                <i class="bi bi-sliders"></i>
+                <span>Advanced Manual Mode</span>
+              </button>
+            </div>
+
+            <div class="mode-panel active" id="panel-offer">
+              <label class="form-label" for="offerText">Paste the job offer message</label>
+              <textarea class="form-control" id="offerText" rows="8" placeholder="Paste email, WhatsApp message, LinkedIn post, Telegram text, or job description here..."></textarea>
+              <div class="form-text">We will forward the content to the existing analysis flow for review.</div>
+            </div>
+
+            <div class="mode-panel" id="panel-url">
+              <label class="form-label" for="jobUrl">Paste a job posting URL</label>
+              <input type="url" class="form-control" id="jobUrl" placeholder="https://www.linkedin.com/... or https://www.indeed.com/..."></input>
+              <div class="form-text">Supports LinkedIn, Naukri, Indeed, Internshala, and company career pages.</div>
+            </div>
+
+            <div class="mode-panel" id="panel-upload">
+              <label class="form-label" for="jobFile">Upload a screenshot or PDF</label>
+              <input class="form-control" type="file" id="jobFile" accept=".png,.jpg,.jpeg,.pdf">
+              <div class="form-text">Upload a screenshot or PDF. The current route preserves the submission flow while the file is surfaced in the new interface.</div>
+            </div>
+
+            <div class="mode-panel" id="panel-advanced">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="company_name" class="form-label">Company Name <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" id="company_name" name="company_name" placeholder="e.g. Google, Amazon">
+                </div>
+                <div class="col-md-6">
+                  <label for="job_title" class="form-label">Job Title <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" id="job_title" name="job_title" placeholder="e.g. Software Engineer Intern">
+                </div>
+                <div class="col-md-6">
+                  <label for="email" class="form-label">Recruiter Email</label>
+                  <input type="email" class="form-control" id="email" name="email" placeholder="recruiter@company.com">
+                </div>
+                <div class="col-md-6">
+                  <label for="website" class="form-label">Company Website</label>
+                  <input type="url" class="form-control" id="website" name="website" placeholder="https://company.com">
+                </div>
+                <div class="col-md-6">
+                  <label for="salary" class="form-label">Salary Range</label>
+                  <input type="text" class="form-control" id="salary" name="salary" placeholder="e.g. $50,000 - $70,000">
+                </div>
+                <div class="col-md-6">
+                  <label for="location" class="form-label">Location</label>
+                  <input type="text" class="form-control" id="location" name="location" placeholder="e.g. New York, NY or Remote">
+                </div>
+                <div class="col-12">
+                  <label for="description" class="form-label">Job Description <span class="text-danger">*</span></label>
+                  <textarea class="form-control" id="description" name="description" rows="6" placeholder="Paste the full job description, requirements, and any suspicious details here..."></textarea>
+                  <div class="form-text">Minimum 20 characters. Include requirements, benefits, and contact details.</div>
+                </div>
               </div>
-              <div class="col-md-6">
-                <label for="job_title" class="form-label">Job Title <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" id="job_title" name="job_title"
-                       placeholder="e.g. Software Engineer Intern" required>
-              </div>
-              <div class="col-md-6">
-                <label for="email" class="form-label">Recruiter Email</label>
-                <input type="email" class="form-control" id="email" name="email"
-                       placeholder="recruiter@company.com">
-              </div>
-              <div class="col-md-6">
-                <label for="website" class="form-label">Company Website</label>
-                <input type="url" class="form-control" id="website" name="website"
-                       placeholder="https://company.com">
-              </div>
-              <div class="col-md-6">
-                <label for="salary" class="form-label">Salary Range</label>
-                <input type="text" class="form-control" id="salary" name="salary"
-                       placeholder="e.g. $50,000 - $70,000">
-              </div>
-              <div class="col-md-6">
-                <label for="location" class="form-label">Location</label>
-                <input type="text" class="form-control" id="location" name="location"
-                       placeholder="e.g. New York, NY or Remote">
-              </div>
-              <div class="col-12">
-                <label for="description" class="form-label">Job Description <span class="text-danger">*</span></label>
-                <textarea class="form-control" id="description" name="description" rows="6"
-                          placeholder="Paste the full job description, requirements, and any suspicious details here..."
-                          required minlength="20"></textarea>
-                <div class="form-text">Minimum 20 characters. Include requirements, benefits, and contact details.</div>
-              </div>
-              <div class="col-12">
-                <button type="submit" class="btn btn-primary btn-gradient btn-lg w-100" id="analyzeBtn">
-                  <span class="btn-text"><i class="bi bi-robot me-2"></i>Analyze Job Posting</span>
-                  <span class="btn-loading d-none">
-                    <span class="spinner-border spinner-border-sm me-2"></span>Analyzing...
-                  </span>
-                </button>
-              </div>
+            </div>
+
+            <div class="mt-4 d-flex flex-wrap gap-3 align-items-center">
+              <button type="submit" class="btn btn-primary btn-gradient" id="analyzeBtn">
+                <span class="btn-text"><i class="bi bi-robot me-2"></i>Analyze Job Posting</span>
+                <span class="btn-loading d-none">
+                  <span class="spinner-border spinner-border-sm me-2"></span>Analyzing...
+                </span>
+              </button>
+              <span class="pill-text"><i class="bi bi-lightning-charge me-1"></i>Current backend routes remain active.</span>
             </div>
           </form>
         </div>

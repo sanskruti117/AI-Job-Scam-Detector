@@ -1,11 +1,10 @@
 /**
- * AI Job Scam Detector - Main JavaScript
+ * JobShield AI - Main JavaScript
  */
 
 (function () {
   'use strict';
 
-  // Dark mode toggle
   const themeToggle = document.getElementById('themeToggle');
   const html = document.documentElement;
   const savedTheme = localStorage.getItem('theme') || 'light';
@@ -31,19 +30,87 @@
     }
   }
 
-  // Form loading state
   const predictForm = document.getElementById('predictForm');
   const analyzeBtn = document.getElementById('analyzeBtn');
+
+  const modeCards = document.querySelectorAll('.mode-card');
+  const modePanels = document.querySelectorAll('.mode-panel');
+
+  modeCards.forEach(function (card) {
+    card.addEventListener('click', function () {
+      const selectedMode = this.dataset.mode;
+      modeCards.forEach(function (item) {
+        item.classList.toggle('active', item === card);
+      });
+      modePanels.forEach(function (panel) {
+        panel.classList.toggle('active', panel.id === 'panel-' + selectedMode);
+      });
+    });
+  });
 
   if (predictForm && analyzeBtn) {
     predictForm.addEventListener('submit', function (e) {
       const company = document.getElementById('company_name');
       const title = document.getElementById('job_title');
       const description = document.getElementById('description');
+      const offerText = document.getElementById('offerText');
+      const jobUrl = document.getElementById('jobUrl');
+      const jobFile = document.getElementById('jobFile');
+      const activeMode = document.querySelector('.mode-card.active');
+      const selectedMode = activeMode ? activeMode.dataset.mode : 'advanced';
 
-      if (!company.value.trim() || !title.value.trim() || !description.value.trim()) {
+      let ready = true;
+      let message = '';
+
+      if (selectedMode === 'offer') {
+        if (!offerText || !offerText.value.trim()) {
+          ready = false;
+          message = 'Please paste a job offer before submitting.';
+        } else {
+          company.value = 'Company not specified';
+          title.value = 'Job Opportunity';
+          description.value = offerText.value.trim();
+          document.getElementById('email').value = '';
+          document.getElementById('website').value = '';
+          document.getElementById('salary').value = '';
+          document.getElementById('location').value = '';
+        }
+      } else if (selectedMode === 'url') {
+        if (!jobUrl || !jobUrl.value.trim()) {
+          ready = false;
+          message = 'Please paste a job URL before submitting.';
+        } else {
+          company.value = 'Company not specified';
+          title.value = 'Job Opportunity';
+          description.value = `Job URL provided: ${jobUrl.value.trim()}`;
+          document.getElementById('email').value = '';
+          document.getElementById('website').value = jobUrl.value.trim();
+          document.getElementById('salary').value = '';
+          document.getElementById('location').value = '';
+        }
+      } else if (selectedMode === 'upload') {
+        if (!jobFile || !jobFile.value) {
+          ready = false;
+          message = 'Please choose a screenshot or PDF before submitting.';
+        } else {
+          company.value = 'Company not specified';
+          title.value = 'Job Opportunity';
+          description.value = `Uploaded file: ${jobFile.files[0].name}`;
+          document.getElementById('email').value = '';
+          document.getElementById('website').value = '';
+          document.getElementById('salary').value = '';
+          document.getElementById('location').value = '';
+        }
+      } else {
+        if (!company.value.trim() || !title.value.trim() || !description.value.trim()) {
+          ready = false;
+          message = 'Please fill in the required manual fields.';
+        }
+      }
+
+      if (!ready) {
         e.preventDefault();
-        showValidationError('Please fill in all required fields.');
+        showValidationError(message);
         return;
       }
 
@@ -73,10 +140,10 @@
     alert.innerHTML =
       message +
       '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
-    predictForm.insertBefore(alert, predictForm.firstChild);
+    const container = predictForm ? predictForm : document.body;
+    container.insertBefore(alert, container.firstChild);
   }
 
-  // Typing animation for hero title
   const typingEl = document.querySelector('.typing-text');
   if (typingEl && typingEl.dataset.text) {
     const fullText = typingEl.dataset.text;
@@ -96,7 +163,6 @@
     setTimeout(typeChar, 500);
   }
 
-  // Confidence meter animation on result page
   const confidenceMeter = document.querySelector('.confidence-meter');
   const confidenceBar = document.querySelector('.confidence-progress .progress-bar');
 
@@ -124,12 +190,10 @@
     }, 300);
   }
 
-  // Stagger reason card animations
   document.querySelectorAll('.reason-card').forEach(function (card, i) {
     card.style.animationDelay = (i * 0.1) + 's';
   });
 
-  // Smooth scroll for anchor links
   document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
     anchor.addEventListener('click', function (e) {
       const target = document.querySelector(this.getAttribute('href'));

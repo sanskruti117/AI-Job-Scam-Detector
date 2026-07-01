@@ -117,12 +117,18 @@ def create_app() -> Flask:
       flash(f'Prediction error: {str(exc)}', 'danger')
       return redirect(url_for('index'))
 
-    reasons_text = '; '.join(result.get('reasons', []))
+    # Prepare persistence values (trust-based)
+    reasons_text = '; '.join(result.get('detailed_explanation', []) or [])
+    recommendations_text = '; '.join(result.get('recommendations', []) or [])
     prediction_id = save_prediction(
       company=company,
       job_title=job_title,
-      prediction=result['prediction'],
-      confidence=result['confidence'],
+      prediction=result.get('risk_level', ''),
+      confidence=0.0,
+      trust_score=int(result.get('trust_score', 0)),
+      risk_level=result.get('risk_level', ''),
+      detailed_explanation=reasons_text,
+      recommendations=recommendations_text,
       email=email,
       website=website,
       salary=salary,
@@ -158,16 +164,22 @@ def create_app() -> Flask:
 
     try:
       result = analyze_job(job_data)
+      recommendations_text = '; '.join(result.get('recommendations', []) or [])
+      reasons_text = '; '.join(result.get('detailed_explanation', []) or [])
       save_prediction(
         company=company,
         job_title=job_title,
-        prediction=result['prediction'],
-        confidence=result['confidence'],
+        prediction=result.get('risk_level', ''),
+        confidence=0.0,
+        trust_score=int(result.get('trust_score', 0)),
+        risk_level=result.get('risk_level', ''),
+        detailed_explanation=reasons_text,
+        recommendations=recommendations_text,
         email=job_data['email'],
         website=job_data['website'],
         salary=job_data['salary'],
         location=job_data['location'],
-        reasons='; '.join(result.get('reasons', [])),
+        reasons=reasons_text,
       )
       return jsonify(result)
     except Exception as exc:
@@ -180,13 +192,13 @@ def create_app() -> Flask:
     writer = csv.writer(output)
     writer.writerow([
       'ID', 'Company', 'Job Title', 'Email', 'Website', 'Salary',
-      'Location', 'Prediction', 'Confidence', 'Reasons', 'Timestamp',
+      'Location', 'Risk Level', 'Trust Score', 'Reasons', 'Timestamp',
     ])
     for row in predictions:
       writer.writerow([
         row['id'], row['company'], row['job_title'], row['email'],
-        row['website'], row['salary'], row['location'], row['prediction'],
-        row['confidence'], row['reasons'], row['created_at'],
+        row['website'], row['salary'], row['location'], row.get('risk_level', ''),
+        row.get('trust_score', ''), row.get('reasons', ''), row['created_at'],
       ])
 
     response = make_response(output.getvalue())
@@ -227,8 +239,8 @@ def create_app() -> Flask:
       ['Website', record['website'] or 'N/A'],
       ['Salary', record['salary'] or 'N/A'],
       ['Location', record['location'] or 'N/A'],
-      ['Prediction', record['prediction']],
-      ['Confidence', f'{record["confidence"]:.1f}%'],
+      ['Risk Level', record.get('risk_level', 'N/A')],
+      ['Trust Score', f"{record.get('trust_score', 0)}%"],
       ['Analyzed At', record['created_at']],
     ]
     table = Table(data, colWidths=[2 * inch, 4.5 * inch])

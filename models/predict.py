@@ -10,6 +10,7 @@ from config import Config
 from services.company_search import search_company
 from services.entity_extractor import extract_entities
 from services.feature_extractor import build_ml_text, extract_all_features
+from services.trust_scorer import _calculate_trust_score, get_recommendation
 from utils.helpers import clean_text
 
 
@@ -110,111 +111,30 @@ class JobScamPredictor:
       prediction = int(self.model.predict(X)[0])
       probabilities = self.model.predict_proba(X)[0]
       fraud_prob = float(probabilities[1]) if len(probabilities) > 1 else float(probabilities[0])
-      real_prob = 1.0 - fraud_prob
     except Exception:
-      prediction = 1
       fraud_prob = 0.95
-      real_prob = 0.05
 
-    if prediction == 1:
-      label = 'SCAM'
-      confidence = fraud_prob * 100
-    else:
-      label = 'REAL'
-      confidence = real_prob * 100
-
-    heuristic_score = features['heuristic_score']
-    if prediction == 1:
-      blended_confidence = min(
-        confidence + heuristic_score * 15,
-        99.0,
-      )
-    else:
-      blended_confidence = min(
-        confidence + (1 - heuristic_score) * 10,
-        99.0,
-      )
-
-    reasons = self._build_reasons(features, prediction, label)
-    recommendations = self._build_recommendations(label, features)
-    positive_signals = self._build_positive_signals(features, prediction)
+    # Calculate trust score from all verification factors
+    trust_score, risk_level, trust_factors = _calculate_trust_score(
+      features,
+      fraud_prob,
+      company_info,
+    )
+    
+    # Get recommendations based on trust score
+    recommendations = get_recommendation(trust_score, risk_level, job_data)
 
     return {
-      'prediction': label,
-      'confidence': round(blended_confidence, 1),
-      'ml_confidence': round(confidence, 1),
-      'fraud_probability': round(fraud_prob * 100, 1),
-      'reasons': reasons,
-      'positive_signals': positive_signals,
+      'trust_score': trust_score,
+      'risk_level': risk_level,
+      'detailed_explanation': trust_factors,
       'recommendations': recommendations,
-      'heuristic_score': round(heuristic_score * 100, 1),
       'job_data': job_data,
       'entities': entities,
       'company_info': company_info,
+      'ml_fraud_probability': round(fraud_prob * 100, 1),
     }
 
-  def _build_reasons(self, features: Dict, prediction: int, label: str) -> List[str]:
-    """Build human-readable explanation reasons."""
-    reasons = list(features.get('reasons', []))
-
-    if prediction == 1 and not reasons:
-      reasons.append('ML model detected fraudulent patterns in job content')
-
-    if label == 'REAL' and not reasons:
-      reasons.append('No major scam indicators detected in the submission')
-
-    # Deduplicate while preserving order
-    seen = set()
-    unique_reasons = []
-    for r in reasons:
-      if r not in seen:
-        seen.add(r)
-        unique_reasons.append(r)
-
-    return unique_reasons[:8]
-
-  def _build_positive_signals(self, features: Dict, prediction: int) -> List[str]:
-    """Build positive legitimacy signals for real jobs."""
-    if prediction == 1:
-      return []
-
-    signals = []
-    email_flags = features['email']['flags']
-    website_flags = features['website']['flags']
-
-    if not email_flags.get('free_email') and not email_flags.get('missing_email'):
-      signals.append('Professional company email domain detected')
-    if not website_flags.get('no_https') and not website_flags.get('missing_website'):
-      signals.append('Secure HTTPS website provided')
-    if not features['keywords']['flags'].get('fee_detected'):
-      signals.append('No payment or registration fee language found')
-    if not features['keywords']['flags'].get('urgency_detected'):
-      signals.append('No aggressive urgency language detected')
-    if features['combined_text'] and len(features['combined_text']) > 200:
-      signals.append('Detailed job description provided')
-
-    return signals[:5]
-
-  def _build_recommendations(self, label: str, features: Dict) -> List[str]:
-    """Build actionable recommendations for the user."""
-    if label == 'SCAM':
-      recs = [
-        'Avoid paying any money for job applications or training.',
-        'Verify the company on their official website and LinkedIn page.',
-        'Never share bank details, OTP, or personal documents upfront.',
-        'Search for the company name + "scam" before proceeding.',
-        'Report suspicious postings to the platform where you found them.',
-      ]
-      if features['keywords']['flags'].get('fee_detected'):
-        recs.insert(0, 'Do not pay registration, processing, or exam fees.')
-      return recs
-
-    return [
-      'Still verify the company independently before sharing personal data.',
-      'Check employee reviews on Glassdoor or similar platforms.',
-      'Confirm the recruiter via the company\'s official careers page.',
-      'Be cautious even with legitimate-looking offers.',
-    ]
 
 
 _predictor_instance = None

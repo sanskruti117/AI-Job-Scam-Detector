@@ -30,8 +30,12 @@ def init_db() -> None:
         website TEXT,
         salary TEXT,
         location TEXT,
-        prediction TEXT NOT NULL,
-        confidence REAL NOT NULL,
+        prediction TEXT,
+        confidence REAL,
+        trust_score INTEGER,
+        risk_level TEXT,
+        detailed_explanation TEXT,
+        recommendations TEXT,
         reasons TEXT,
         created_at TEXT NOT NULL
       )
@@ -47,6 +51,10 @@ def save_prediction(
   job_title: str,
   prediction: str,
   confidence: float,
+  trust_score: int = 0,
+  risk_level: str = '',
+  detailed_explanation: str = '',
+  recommendations: str = '',
   email: str = '',
   website: str = '',
   salary: str = '',
@@ -60,8 +68,8 @@ def save_prediction(
       '''
       INSERT INTO predictions
         (company, job_title, email, website, salary, location,
-         prediction, confidence, reasons, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         prediction, confidence, trust_score, risk_level, detailed_explanation, recommendations, reasons, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ''',
       (
         company,
@@ -72,6 +80,10 @@ def save_prediction(
         location,
         prediction,
         confidence,
+        trust_score,
+        risk_level,
+        detailed_explanation,
+        recommendations,
         reasons,
         datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
       ),
@@ -88,7 +100,7 @@ def get_recent_predictions(limit: int = 10) -> List[Dict[str, Any]]:
   try:
     rows = conn.execute(
       '''
-      SELECT id, company, job_title, prediction, confidence, created_at
+      SELECT id, company, job_title, prediction, confidence, trust_score, risk_level, created_at
       FROM predictions
       ORDER BY id DESC
       LIMIT ?
@@ -107,7 +119,7 @@ def get_all_predictions() -> List[Dict[str, Any]]:
     rows = conn.execute(
       '''
       SELECT id, company, job_title, email, website, salary, location,
-             prediction, confidence, reasons, created_at
+             prediction, confidence, trust_score, risk_level, reasons, created_at
       FROM predictions
       ORDER BY id DESC
       '''

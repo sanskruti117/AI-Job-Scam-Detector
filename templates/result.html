@@ -3,23 +3,19 @@
 {% block title %}Analysis Result - {{ project_name }}{% endblock %}
 
 {% block content %}
-<section class="result-hero {% if result.prediction == 'SCAM' %}result-scam{% else %}result-real{% endif %}">
+<section class="result-hero {% if result.risk_level == 'HIGH' %}result-scam{% elif result.risk_level == 'MEDIUM' %}result-warning{% else %}result-real{% endif %}">
   <div class="container text-center">
     <div class="result-icon mb-3">
-      {% if result.prediction == 'SCAM' %}
+      {% if result.risk_level == 'HIGH' %}
         <i class="bi bi-exclamation-triangle-fill"></i>
+      {% elif result.risk_level == 'MEDIUM' %}
+        <i class="bi bi-exclamation-octagon-fill"></i>
       {% else %}
         <i class="bi bi-check-circle-fill"></i>
       {% endif %}
     </div>
-    <h1 class="result-label">{{ result.prediction }}</h1>
-    <p class="result-subtitle">
-      {% if result.prediction == 'SCAM' %}
-        This job posting shows strong indicators of being fraudulent.
-      {% else %}
-        This job posting appears to be legitimate based on our analysis.
-      {% endif %}
-    </p>
+    <h1 class="result-label">Trust Score: {{ result.trust_score }}%</h1>
+    <p class="result-subtitle">Risk Level: <strong>{{ result.risk_level }}</strong></p>
   </div>
 </section>
 
@@ -27,27 +23,27 @@
   <div class="row g-4">
     <div class="col-lg-4">
       <div class="card glass-card confidence-card text-center p-4">
-        <h5 class="fw-bold mb-4">Confidence Score</h5>
+        <h5 class="fw-bold mb-4">Trust Score</h5>
         <div class="confidence-meter mx-auto mb-3">
-          <div class="confidence-value">{{ result.confidence }}%</div>
+          <div class="confidence-value">{{ result.trust_score }}%</div>
         </div>
         <div class="progress confidence-progress" style="height: 12px;">
-          <div class="progress-bar {% if result.prediction == 'SCAM' %}bg-danger{% else %}bg-success{% endif %}"
+          <div class="progress-bar {% if result.risk_level == 'HIGH' %}bg-danger{% elif result.risk_level == 'MEDIUM' %}bg-warning{% else %}bg-success{% endif %}"
                role="progressbar"
-               style="width: {{ result.confidence }}%"
-               aria-valuenow="{{ result.confidence }}"
+               style="width: {{ result.trust_score }}%"
+               aria-valuenow="{{ result.trust_score }}"
                aria-valuemin="0"
                aria-valuemax="100">
           </div>
         </div>
         <div class="mt-4 row text-center">
           <div class="col-6">
-            <small class="text-muted d-block">ML Score</small>
-            <strong>{{ result.ml_confidence }}%</strong>
+            <small class="text-muted d-block">ML Fraud Prob.</small>
+            <strong>{{ result.ml_fraud_probability }}%</strong>
           </div>
           <div class="col-6">
-            <small class="text-muted d-block">Heuristic</small>
-            <strong>{{ result.heuristic_score }}%</strong>
+            <small class="text-muted d-block">Company Score</small>
+            <strong>{{ result.company_info.verification_score if result.company_info else 'N/A' }}%</strong>
           </div>
         </div>
       </div>
@@ -122,20 +118,17 @@
     </div>
 
     <div class="col-lg-8">
-      {% if result.reasons %}
+      {% if result.detailed_explanation %}
       <div class="card glass-card mb-4">
         <div class="card-header card-header-custom">
-          <h5 class="mb-0">
-            <i class="bi bi-exclamation-circle me-2"></i>
-            {% if result.prediction == 'SCAM' %}Risk Indicators{% else %}Analysis Notes{% endif %}
-          </h5>
+          <h5 class="mb-0"><i class="bi bi-exclamation-circle me-2"></i>Detailed Explanation</h5>
         </div>
         <div class="card-body">
           <div class="row g-3">
-            {% for reason in result.reasons %}
+            {% for reason in result.detailed_explanation %}
             <div class="col-md-6">
-              <div class="reason-card {% if result.prediction == 'SCAM' %}reason-danger{% else %}reason-info{% endif %}">
-                <i class="bi bi-{% if result.prediction == 'SCAM' %}x-circle{% else %}info-circle{% endif %} me-2"></i>
+              <div class="reason-card {% if result.risk_level == 'HIGH' %}reason-danger{% else %}reason-info{% endif %}">
+                <i class="bi bi-info-circle me-2"></i>
                 {{ reason }}
               </div>
             </div>

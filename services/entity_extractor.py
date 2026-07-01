@@ -154,25 +154,54 @@ def _extract_entity_from_matches(doc, matcher, label: str) -> str:
 
 def _extract_company_heuristic(text: str) -> str:
     """Extract company name using heuristics when pattern matcher fails."""
-    # Look for patterns like "Company:" or just take capitalized words near keywords
     lines = text.split('\n')
+    
+    # First pass: Look for explicit company patterns with suffixes
+    company_suffixes = ['pvt. ltd', 'pvt ltd', 'ltd.', 'ltd', 'inc.', 'inc', 'corp.', 'corp', 
+                        'company', 'solutions', 'group', 'systems', 'technologies']
+    
     for line in lines:
         line_lower = line.lower()
-        # Check for explicit company mentions
+        
+        # Check for explicit "company:" or "company name:" labels
         if 'company:' in line_lower or 'company name:' in line_lower:
-            # Extract text after the colon
-            parts = line.split(':')
-            if len(parts) > 1:
-                company = parts[-1].strip()
-                if company and len(company) > 1:
+            if ':' in line:
+                company = line.split(':')[-1].strip()
+                if company and len(company) > 2:
                     return company
-        # Check if line starts with a capitalized word followed by keywords like "is hiring" or "seeks"
-        words = line.split()
-        if len(words) > 1:
-            first_word = words[0]
-            rest_line = ' '.join(words[1:]).lower()
-            if first_word[0].isupper() and any(kw in rest_line for kw in ['is hiring', 'seeks', 'is looking', 'is recruiting', 'welcomes']):
-                return first_word
+        
+        # Look for company suffixes in the line
+        for suffix in company_suffixes:
+            if suffix in line_lower:
+                # Find the position of the suffix
+                suffix_idx = line_lower.index(suffix)
+                # Extract text starting from word boundary before suffix
+                pre_text = line[:suffix_idx].strip()
+                # Get the last 2-3 capitalized words as company name
+                words = pre_text.split()
+                company_words = []
+                for w in reversed(words):
+                    if w and (w[0].isupper() or w in ['pvt', 'Pvt']):
+                        company_words.insert(0, w)
+                    elif company_words:  # Stop if we hit a non-capitalized word after starting
+                        break
+                
+                if company_words:
+                    # Include the suffix and any following suffix-related words (like Ltd after Pvt.)
+                    suffix_part = line[suffix_idx:].split()[0]
+                    # Check if there's a trailing dot or additional suffix word
+                    remaining = line[suffix_idx + len(suffix_part):].strip()
+                    if remaining and remaining[0] in '.':
+                        # Include dot
+                        suffix_part += remaining[0]
+                        remaining = remaining[1:].strip()
+                    if remaining and (remaining.startswith('ltd') or remaining.startswith('Ltd')):
+                        suffix_part += ' ' + remaining.split()[0]
+                    
+                    company = ' '.join(company_words + [suffix_part])
+                    if len(company) > 3:
+                        return company
+    
     return ''
 
 

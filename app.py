@@ -154,8 +154,11 @@ def create_app() -> Flask:
     job_title = data.get('job_title', '').strip()
     description = data.get('description', '').strip()
 
-    if not company or not job_title or not description:
-      return jsonify({'error': 'company_name, job_title, and description are required'}), 400
+    if not description:
+      return jsonify({'error': 'description is required'}), 400
+
+    if len(description) < 20:
+      return jsonify({'error': 'description must be at least 20 characters'}), 400
 
     if not os.path.exists(Config.MODEL_PATH):
       return jsonify({'error': 'Model not trained'}), 503
@@ -172,11 +175,17 @@ def create_app() -> Flask:
 
     try:
       result = analyze_job(job_data)
+      # Use extracted company/job_title if form values are empty
+      final_company = company or result.get('job_data', {}).get('company_name', 'Unknown')
+      final_job_title = job_title or result.get('job_data', {}).get('job_title', 'Job Opportunity')
+      print(f"[API] Final company to save: '{final_company}'")
+      print(f"[API] Final job_title to save: '{final_job_title}'")
+      
       recommendations_text = '; '.join(result.get('recommendations', []) or [])
       reasons_text = '; '.join(result.get('detailed_explanation', []) or [])
       save_prediction(
-        company=company,
-        job_title=job_title,
+        company=final_company,
+        job_title=final_job_title,
         prediction=result.get('risk_level', ''),
         confidence=0.0,
         trust_score=int(result.get('trust_score', 0)),

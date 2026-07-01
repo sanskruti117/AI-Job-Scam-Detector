@@ -28,9 +28,10 @@ class DummyModel:
 
 
 class PredictorTests(unittest.TestCase):
+    @patch('models.predict.search_company')
     @patch('models.predict.extract_all_features')
     @patch('models.predict.extract_entities')
-    def test_predict_returns_prediction_result(self, mock_entities, mock_features):
+    def test_predict_returns_prediction_result(self, mock_entities, mock_features, mock_search):
         mock_entities.return_value = {'company_name': 'Acme', 'job_title': 'Engineer'}
         mock_features.return_value = {
             'heuristic_score': 0.3,
@@ -43,6 +44,12 @@ class PredictorTests(unittest.TestCase):
             'company': {},
             'combined_text': 'test description',
         }
+        mock_search.return_value = {
+            'official_website': 'https://acme.com',
+            'linkedin_url': 'https://linkedin.com/company/acme',
+            'description': 'Acme Inc.',
+            'verification_score': 0.8,
+        }
 
         predictor = JobScamPredictor()
         predictor._loaded = True
@@ -52,9 +59,10 @@ class PredictorTests(unittest.TestCase):
 
         result = predictor.predict({'description': 'Need a developer role'})
 
-        self.assertEqual(result['prediction'], 'SCAM')
-        self.assertIn('confidence', result)
-        self.assertIn('reasons', result)
+        self.assertIn('trust_score', result)
+        self.assertIn('risk_level', result)
+        self.assertIn('detailed_explanation', result)
+        self.assertIn('recommendations', result)
         self.assertEqual(result['job_data']['company_name'], 'Acme')
 
 

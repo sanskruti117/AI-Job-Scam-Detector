@@ -51,6 +51,27 @@ This system analyzes job postings and predicts whether they are **REAL** or **SC
 ### Prerequisites
 - Python 3.12+
 - pip
+- **Tesseract OCR** (for file upload/OCR feature)
+
+### System Dependencies
+
+**Tesseract OCR** is required for the OCR screenshot/PDF upload feature:
+
+#### Windows
+1. Download the installer from: https://github.com/UB-Mannheim/tesseract/wiki
+2. Run `tesseract-ocr-w64-setup-v5.x.x.exe` (or latest version)
+3. Use default installation path: `C:\Program Files\Tesseract-OCR`
+4. The app will automatically detect and use it
+
+#### macOS
+```bash
+brew install tesseract
+```
+
+#### Linux (Ubuntu/Debian)
+```bash
+sudo apt-get install tesseract-ocr
+```
 
 ### Setup
 

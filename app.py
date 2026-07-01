@@ -5,6 +5,8 @@ import io
 import os
 from datetime import datetime
 
+import pytesseract
+
 from flask import (
   Flask,
   flash,
@@ -15,6 +17,11 @@ from flask import (
   request,
   url_for,
 )
+
+# Point pytesseract to Tesseract installation on Windows
+# Update this path if Tesseract is installed in a different location
+if os.name == 'nt':  # Windows
+  pytesseract.pytesseract.pytesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -23,6 +30,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from config import Config
 from models.predict import analyze_job, get_predictor
+from services.ocr_service import extract_text_from_upload
 from utils.database import (
   get_all_predictions,
   get_prediction_by_id,
@@ -79,6 +87,19 @@ def create_app() -> Flask:
     if not os.path.exists(Config.MODEL_PATH):
       flash('ML model not trained yet. Please run models/train_model.py first.', 'danger')
       return redirect(url_for('index'))
+
+    # If user uploaded a file, extract text from it for analysis.
+    job_file = request.files.get('job_file')
+    if job_file and job_file.filename:
+      try:
+        extracted_text = extract_text_from_upload(job_file).strip()
+        if not extracted_text:
+          flash('Uploaded file did not contain readable text. Please try another image or PDF.', 'warning')
+          return redirect(url_for('index'))
+        description = extracted_text
+      except Exception as exc:
+        flash(f'OCR extraction failed: {str(exc)}', 'warning')
+        return redirect(url_for('index'))
 
     job_data = {
       'company_name': company,

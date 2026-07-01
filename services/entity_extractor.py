@@ -152,6 +152,30 @@ def _extract_entity_from_matches(doc, matcher, label: str) -> str:
     return ''
 
 
+def _extract_company_heuristic(text: str) -> str:
+    """Extract company name using heuristics when pattern matcher fails."""
+    # Look for patterns like "Company:" or just take capitalized words near keywords
+    lines = text.split('\n')
+    for line in lines:
+        line_lower = line.lower()
+        # Check for explicit company mentions
+        if 'company:' in line_lower or 'company name:' in line_lower:
+            # Extract text after the colon
+            parts = line.split(':')
+            if len(parts) > 1:
+                company = parts[-1].strip()
+                if company and len(company) > 1:
+                    return company
+        # Check if line starts with a capitalized word followed by keywords like "is hiring" or "seeks"
+        words = line.split()
+        if len(words) > 1:
+            first_word = words[0]
+            rest_line = ' '.join(words[1:]).lower()
+            if first_word[0].isupper() and any(kw in rest_line for kw in ['is hiring', 'seeks', 'is looking', 'is recruiting', 'welcomes']):
+                return first_word
+    return ''
+
+
 def extract_entities(job_data: Dict) -> Dict[str, object]:
     """Extract structured entities from job text input."""
     source_text = _build_source_text(job_data)
@@ -161,6 +185,10 @@ def extract_entities(job_data: Dict) -> Dict[str, object]:
     doc = nlp(text)
 
     company_name = _extract_entity_from_matches(doc, matcher, 'COMPANY_NAME')
+    # Use heuristic if matcher doesn't find company
+    if not company_name:
+        company_name = _extract_company_heuristic(text)
+    
     recruiter_name = _extract_entity_from_matches(doc, matcher, 'RECRUITER_NAME')
     job_title = _extract_entity_from_matches(doc, matcher, 'JOB_TITLE')
     location = _extract_entity_from_matches(doc, matcher, 'LOCATION')

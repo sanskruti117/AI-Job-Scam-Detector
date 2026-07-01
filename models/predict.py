@@ -73,9 +73,13 @@ class JobScamPredictor:
         )
 
     entities = extract_entities(job_data)
+    print(f"[PREDICT] Stage 1 - Extracted Company: '{entities.get('company_name')}'")
+    print(f"[PREDICT] Stage 1 - Form Company: '{job_data.get('company_name')}'")
+    
     # Populate missing job fields from extracted entities before prediction
     if not job_data.get('company_name') and entities.get('company_name'):
       job_data['company_name'] = entities['company_name']
+      print(f"[PREDICT] Stage 1b - Populated job_data company: '{job_data['company_name']}'")
     if not job_data.get('job_title') and entities.get('job_title'):
       job_data['job_title'] = entities['job_title']
     if not job_data.get('website') and entities.get('website'):

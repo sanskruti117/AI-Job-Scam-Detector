@@ -76,8 +76,9 @@ def create_app() -> Flask:
     location = request.form.get('location', '').strip()
     description = request.form.get('description', '').strip()
 
-    if not company or not job_title or not description:
-      flash('Company name, job title, and description are required.', 'warning')
+    # For offer/url/upload modes, company and job_title may be empty (will be extracted)
+    if not description:
+      flash('Job description or content is required.', 'warning')
       return redirect(url_for('index'))
 
     if len(description) < 20:
@@ -117,12 +118,19 @@ def create_app() -> Flask:
       flash(f'Prediction error: {str(exc)}', 'danger')
       return redirect(url_for('index'))
 
+    # Use extracted company if form company was empty
+    final_company = company or result.get('job_data', {}).get('company_name', 'Unknown')
+    final_job_title = job_title or result.get('job_data', {}).get('job_title', 'Job Opportunity')
+    print(f"[APP] Stage 1 - Form company: '{company}'")
+    print(f"[APP] Stage 2 - Extracted company from result: '{result.get('job_data', {}).get('company_name')}'")
+    print(f"[APP] Stage 3 - Final company to save: '{final_company}'")
+
     # Prepare persistence values (trust-based)
     reasons_text = '; '.join(result.get('detailed_explanation', []) or [])
     recommendations_text = '; '.join(result.get('recommendations', []) or [])
     prediction_id = save_prediction(
-      company=company,
-      job_title=job_title,
+      company=final_company,
+      job_title=final_job_title,
       prediction=result.get('risk_level', ''),
       confidence=0.0,
       trust_score=int(result.get('trust_score', 0)),

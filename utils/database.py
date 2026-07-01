@@ -62,6 +62,8 @@ def save_prediction(
   reasons: str = '',
 ) -> int:
   """Save a prediction record to the database."""
+  print(f"[DATABASE] Saving company: '{company}'")
+  print(f"[DATABASE] Saving job_title: '{job_title}'")
   conn = get_connection()
   try:
     cursor = conn.execute(
@@ -89,7 +91,9 @@ def save_prediction(
       ),
     )
     conn.commit()
-    return cursor.lastrowid
+    prediction_id = cursor.lastrowid
+    print(f"[DATABASE] Saved prediction ID {prediction_id} with company: '{company}'")
+    return prediction_id
   finally:
     conn.close()
 

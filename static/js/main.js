@@ -67,8 +67,8 @@
           ready = false;
           message = 'Please paste a job offer before submitting.';
         } else {
-          company.value = 'Company not specified';
-          title.value = 'Job Opportunity';
+          company.value = '';
+          title.value = '';
           description.value = offerText.value.trim();
           document.getElementById('email').value = '';
           document.getElementById('website').value = '';
@@ -80,8 +80,8 @@
           ready = false;
           message = 'Please paste a job URL before submitting.';
         } else {
-          company.value = 'Company not specified';
-          title.value = 'Job Opportunity';
+          company.value = '';
+          title.value = '';
           description.value = `Job URL provided: ${jobUrl.value.trim()}`;
           document.getElementById('email').value = '';
           document.getElementById('website').value = jobUrl.value.trim();
@@ -93,8 +93,8 @@
           ready = false;
           message = 'Please choose a screenshot or PDF before submitting.';
         } else {
-          company.value = 'Company not specified';
-          title.value = 'Job Opportunity';
+          company.value = '';
+          title.value = '';
           description.value = `Uploaded file: ${jobFile.files[0].name}`;
           document.getElementById('email').value = '';
           document.getElementById('website').value = '';
